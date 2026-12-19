@@ -1,0 +1,7 @@
+{
+  "name": "nippo",
+  "description": "日報を書くためのスキル。その日のアクティビティをコネクタから集めて下書きを作り、手直しを受けてから Google Drive の日報フォルダへ保存する",
+  "version": "0.1.0",
+  "author": { "name": "c18t" },
+  "keywords": ["nippo", "diary", "daily-report", "google-drive"]
+}

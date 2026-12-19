@@ -1,0 +1,23 @@
+{
+  "name": "nippo",
+  "version": "0.1.0",
+  "description": "Draft a daily nippo from the day's activity and save it to Google Drive",
+  "author": {
+    "name": "c18t",
+    "url": "https://github.com/c18t"
+  },
+  "repository": "https://github.com/c18t/agent-skills",
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "Nippo",
+    "shortDescription": "Write a daily nippo",
+    "longDescription": "Collects the day's activity from connected tools, drafts a nippo in the existing Markdown format, and saves it to the Google Drive folder that the nippo site builds from after the user has reviewed it.",
+    "developerName": "c18t",
+    "category": "Productivity",
+    "capabilities": ["Interactive"],
+    "websiteURL": "https://github.com/c18t/agent-skills/tree/main/plugins/nippo",
+    "defaultPrompt": [
+      "Write today's nippo."
+    ]
+  }
+}

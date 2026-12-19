@@ -21,6 +21,12 @@
       "description": "AI と利用者が判断の前提と理由を共有するためのスキルやエージェントをまとめ、共通の判断材料として使えるようにする",
       "source": "./plugins/common-sense",
       "category": "productivity"
+    },
+    {
+      "name": "nippo",
+      "description": "日報を書くためのスキル。その日のアクティビティをコネクタから集めて下書きを作り、手直しを受けてから Google Drive の日報フォルダへ保存する",
+      "source": "./plugins/nippo",
+      "category": "productivity"
     }
   ]
 }
