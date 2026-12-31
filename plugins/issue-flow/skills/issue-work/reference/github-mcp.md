@@ -1,6 +1,6 @@
 # gh と GitHub MCP の対応
 
-3 スキル（issue-draft / issue-work / release-merge）の各手順から参照する。
+`issue-draft`・`issue-work`・`release-merge` の各手順から参照する。
 GitHub の読み書きの経路は `gh` CLI と GitHub MCP サーバーの 2 つで、この表で対応させる。
 `issue-coordinate` は gh 経路だけで動く（理由は同スキルの「委任に使うツール」）。
 どちらの経路でも、各手順の 🛑（承認）の位置は変わらない。
@@ -43,6 +43,7 @@ MCP の対応は無い）。リポジトリの clone を作れない環境では
 | PR のコミットを見る | `gh pr view --json commits` | `pull_request_read`（method: `get_commits`） |
 | CI チェックを見る | `gh pr checks` | `pull_request_read`（method: `get_check_runs`） |
 | PR をマージする 🛑 | `gh pr merge --squash` / `--merge` | `merge_pull_request`（`merge_method` で指定） |
+| マージするコミットを固定する | `gh pr merge --match-head-commit <SHA>` | `merge_pull_request` の `expectedHeadSha`（下の注意） |
 | リモートブランチを消す | `git push origin --delete` | 対応ツール無し（下の注意） |
 
 ## 書き込み系でも 🛑 の位置を動かさない
@@ -134,11 +135,15 @@ CI もレビューも通り抜けた。
   `--subject` / `--body-file` と同じ理由（省くと GitHub が各コミットのメッセージを連結した
   本文を既定にする）。❗ **`commit_title` の末尾には半角スペース＋`(#<PR番号>)` を付ける**
   （渡した時点で GitHub の既定の番号が消えるため）
+- **`issue-work` のマージでは `expectedHeadSha` も渡す。** 値は承認されたコミットの SHA。
+  `push_files` はリモートに別のコミットを作るので、ローカルの HEAD ではなく、`pull_request_read`
+  （method: `get`）の `head.sha` を使う。サーバーのツール定義にこの引数が無ければ、マージせずに
+  止まってユーザーに伝える
 - **`push_files` は 1 回の呼び出しが 1 コミット。** ローカルの複数コミットをそのまま送る手段は
   無い。`create_branch`（起点はデフォルトブランチ）でリモートに同名ブランチを作り、変更した
   全ファイルを 1 回の `push_files` で積む。`issue-work` は squash merge 前提なので、
   コミット粒度が失われても結果は変わらない
-- **`create_or_update_file` は 3 スキルの手順では使わない。** ブランチに載せる変更は
+- **`create_or_update_file` はどのスキルの手順でも使わない。** ブランチに載せる変更は
   常に `push_files` でまとめて送る（1 回の呼び出しが 1 コミットなので、ファイルごとに
   分けるとコミットが増えるだけ）。ただし**フックの matcher には入っている**ので、
   手順の外で単発のファイル更新に使うときも `content` にセンチネルが効く

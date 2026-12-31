@@ -43,15 +43,15 @@ Given an issue number:
 3. `git worktree add`
 4. Registers the worktree in `folders` of the repo's `*.code-workspace` — named after the branch, so VSCode shows which worktree is which — creating `<repo>.code-workspace` if none exists
 5. Uses **`EnterWorktree`** when available; in Codex it fixes the absolute `workdir` and runs a root/branch preflight before every operation
-6. Implements the fix inside the worktree
+6. Implements the fix inside the worktree, checking the behavior of external tools against official documentation or `--help` before writing it down
 7. Runs the project's linters, type checks, and tests (`.mise.toml` / `package.json` / `.pre-commit-config.yaml` / `markdownlint-cli2`), plus the checks in `.github/workflows/` that can run locally — never deploys, publishes, or anything that needs secrets or writes to an external service. Checks that could not run locally are noted for the PR body
-8. Commits (freely, in as many commits as the work needs) in a fixed order — checks, stage and reread the diff, commit-message skill, message in the chat, commit — taking the message conventions from the repository and user instructions — an enabled commit-message skill first, then `CLAUDE.md` and the like — rather than defining its own. Such a skill is invoked once per issue as a skill, not just read as a file, because a copy in the repository can differ in version from the enabled plugin. Commits without waiting for approval, since the commits are squashed in the end
+8. Commits (freely, in as many commits as the work needs) in a fixed order — checks, stage and reread the whole diff (file by file if the output is cut off), commit-message skill, message in the chat, commit — taking the message conventions from the repository and user instructions — an enabled commit-message skill first, then `CLAUDE.md` and the like — rather than defining its own. Such a skill is invoked once per issue as a skill, not just read as a file, because a copy in the repository can differ in version from the enabled plugin. Commits without waiting for approval, since the commits are squashed in the end
 9. Creates a thread-scoped `.codex/tmp/<id>/` in Codex, then **writes the PR title and body into the chat for review — it does not call `gh pr create`**. The title follows the same conventions as the commits, because it becomes the squash commit subject; the body is filled from `.github/pull_request_template.md`, or from the bundled default [skills/issue-work/templates/pull_request.md](skills/issue-work/templates/pull_request.md) when the repository has none
 10. Pushes and opens the PR once you approve
 11. Waits for CI via `scripts/watch_pr.py` under the Monitor tool, reports a retrospective —
     leftover work and improvements to the workflow, acting only on what you pick — and asks for
-    merge approval with the squash commit message it intends to use
-12. Squash-merges with `--subject`/`--body-file` from the main checkout, verifies both trees are safe to clean, removes the worktree, and drops its `folders` entry. A worktree it did not create is left alone, along with its local branch: only the remote branch is deleted, and you are told what to clean up with the tool that made it
+    merge approval of a specific commit, with the squash commit message it intends to use
+12. Squash-merges with `--match-head-commit`/`--subject`/`--body-file` from the main checkout, so a commit added after the approval blocks the merge, verifies both trees are safe to clean, removes the worktree, and drops its `folders` entry. A worktree it did not create is left alone, along with its local branch: only the remote branch is deleted, and you are told what to clean up with the tool that made it
 
 Step 12 passes an explicit subject and body because GitHub otherwise defaults the squash commit
 body to every branch commit message concatenated, which then has to be edited in the web UI.

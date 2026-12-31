@@ -26,7 +26,7 @@ worktree のディレクトリは残るので、`EnterWorktree` に同じ `path`
   `git show-ref --verify "refs/heads/<ブランチ名>"` で確認する。ブランチが無い場合も先に
   `git branch` へ分けず、`git worktree add -b` の一操作を保つ
 - **`EnterWorktree` が `path` を拒む** … `git worktree list` に出ていないパスは入れない。
-  手順 3-b が実際に成功したか確認する。パスは repo ルートからの相対で解決される点にも注意
+  手順 3 の `git worktree add` が実際に成功したか確認する。パスは repo ルートからの相対で解決される点にも注意
 - **`fatal: '<パス>' already exists`** … 以前の worktree が残っている。
   `git worktree list` で確認し、再利用するか、ユーザーに確認してから片付ける。**黙って消さない**
 - **ブランチが既に別の worktree で checkout 済み** … `git worktree add <パス> <ブランチ>` は
@@ -70,6 +70,9 @@ worktree のディレクトリは残るので、`EnterWorktree` に同じ `path`
   `(cd "<メインのパス>" && gh pr merge ...)` で実行する
 - **`gh pr merge` が失敗した** … 再実行の前に `gh pr view <PR番号> --json state,mergedAt` で
   マージ済みかどうかを確かめる（`state: MERGED` なら完了している）
+- **PR の HEAD が承認されたコミットと違うと拒まれた** … `--match-head-commit`（MCP は
+  `expectedHeadSha`）が、承認の後に増えたコミットを止めている。外して再実行せず、手順 11 に戻って
+  承認を取り直す
 - **`--subject` / `--body-file` を省く** … GitHub が各コミットのメッセージを連結した本文を
   既定にし、あとから UI で直す必要が出る。これを避けるのが手順 12-b の目的なので必ず渡す
 - **`--subject` の末尾に半角スペース＋`(#<PR番号>)` を付け忘れる** … `--subject` を渡すと GitHub が
