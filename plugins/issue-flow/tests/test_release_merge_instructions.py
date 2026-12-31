@@ -150,5 +150,12 @@ class TestReleaseMergeCodexBoundaries(unittest.TestCase):
         self.assertIn("git status --short", self.skill)
 
 
+class TestReleaseCommitMessageDelegation(unittest.TestCase):
+    def test_commit_format_is_delegated(self):
+        skill = SKILL.read_text(encoding="utf-8")
+        self.assertNotIn("Conventional Commits", skill)
+        self.assertIn("リポジトリとユーザーの指示に従う", skill)
+
+
 if __name__ == "__main__":
     unittest.main()
