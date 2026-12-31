@@ -10,6 +10,7 @@ description: "GitHub issue 番号を受け取り、専用 worktree の作業境�
 issue を読み、専用の worktree を作って作業境界を固定し、その中で実装・検証・コミットまで進めて、
 PR のタイトルと本文をユーザーにレビューしてもらってから PR を作る。
 マージの承認を得たら squash merge し、worktree を片付ける。
+すでに専用の worktree の中で始めたときは、それをそのまま使い、片付けは作成元に任せる（手順 1-b）。
 
 ユーザーの承認を取るのは 2 箇所（手順 9 の PR タイトル・本文と手順 11 のマージ）。それ以外は続けて進めてよい。
 
@@ -42,6 +43,44 @@ MCP 経路は `issue_read`（method: `get` と `get_comments`）。
 番号とタイトルだけ取って先に進まない（`--comments` を付けると本文が出ないので、2 回に分けて読む）。
 
 issue が存在しない・権限が無い等で失敗したら**そこで止まる。**
+
+### 1-b. 専用 worktree の中かを判定する
+
+着手時に 1 回だけ、git の状態で判定する。**ツール名や worktree の置き場所では判定しない**
+（どのツールや手作業で作った worktree でも同じに動かすため）。
+
+```bash
+git rev-parse --path-format=absolute --git-dir --git-common-dir
+git branch --show-current
+```
+
+2 つのパスが同じなら、メインのチェックアウトにいる。手順 2 へ進む。
+
+違えば worktree の中にいる。次を調べる。
+
+```bash
+gh repo view --json defaultBranchRef --jq .defaultBranchRef.name
+git status --short
+git fetch origin
+git log --oneline origin/<デフォルトブランチ>..HEAD
+```
+
+**次をすべて満たすときだけ、今の worktree を使う。**
+
+- 現在のブランチがデフォルトブランチではなく、detached HEAD（ブランチ名が空）でもない
+- `git status --short` が空（未追跡ファイルも無い）
+- `git log` に、この issue と無関係なコミットが無い（コミットが 1 つも無い場合も満たす）
+
+1 つでも満たさなければ、**止まってユーザーに聞く。** 別の issue の作業に混ざるのを防ぐため。
+自分で変更を退避したり、別の worktree を作ったりしない。
+
+今の worktree を使うときは、**手順 2〜5 を省いて手順 6 へ進む。**
+
+- ブランチ名は今のものを使う。規約と違っても改名しない（作成元のツールが名前を覚えている
+  可能性があるため）
+- `*.code-workspace` には登録しない
+- 手順 6 の方針と一緒に、既存の worktree を使うことを 1 行で伝える
+- 手順 12 は「既存の worktree」の書き方に従う
 
 ### 2. ブランチ名と worktree パスを決める
 
@@ -130,7 +169,8 @@ Git・テスト・ファイル操作はすべてその絶対パスを `workdir` 
 ### 6. issue を解決する
 
 手順 1 で読んだ内容をもとに、この worktree の中で実装する。
-**着手前に方針を 2〜3 行で示す。** issue の記述が曖昧で方針が複数に割れるなら、そこでユーザーに聞く。
+**着手前に方針を 2〜3 行で示す。** 既存の worktree を使うときは、そのことも 1 行で伝える。
+issue の記述が曖昧で方針が複数に割れるなら、そこでユーザーに聞く。
 
 ### 7. リンター・型チェックを通す
 
@@ -244,10 +284,16 @@ CI が通ったら、次の 3 点をチャットに出してユーザーの承�
 
 ### 12. squash merge して片付ける
 
+手順 1-b で**既存の worktree** を使うと決めたときは、12-a・12-c・12-d の動きが変わる。
+**作っていない worktree とローカルブランチは消さない**（自分のいる worktree を消すことにもなる）。
+
 - **12-a** worktree を出る
 
   `ExitWorktree` があれば `action: "keep"` を渡す（`remove` は使わない。実際に消すのは 12-c）。
   Codex では移動操作をせず、以降のコマンドにメイン checkout の絶対パスを `workdir` として指定する。
+
+  既存の worktree では `EnterWorktree` で入っていないので、`ExitWorktree` では出られない。
+  呼ばずに 12-b へ進み、マージのコマンドだけメイン側をカレントにして実行する。
 
   🔴 **マージより先に出る。** worktree の中から `gh pr merge` を実行すると、マージは
   成功するのに `gh` のローカル後処理が失敗して非ゼロ終了する。
@@ -258,6 +304,15 @@ CI が通ったら、次の 3 点をチャットに出してユーザーの承�
   gh pr merge <PR番号> --squash \
     --subject "<承認されたタイトル> (#<PR番号>)" \
     --body-file <本文ファイル>
+  ```
+
+  既存の worktree では、サブシェルでメイン側へ移って実行する。`--body-file` は**絶対パス**で渡す。
+  メインのパスは `git worktree list --porcelain` の先頭の `worktree` 行で分かる。
+
+  ```bash
+  (cd "<メインのパス>" && gh pr merge <PR番号> --squash \
+    --subject "<承認されたタイトル> (#<PR番号>)" \
+    --body-file "<本文ファイルの絶対パス>")
   ```
 
   ❗ **`--subject` の末尾に半角スペース＋`(#<PR番号>)` を付ける。** `--subject` を渡すと GitHub が
@@ -277,6 +332,19 @@ CI が通ったら、次の 3 点をチャットに出してユーザーの承�
 
 - **12-c** worktree とローカルブランチを片付ける
 
+  既存の worktree では、次の 2 つだけを行う。
+
+  ```bash
+  git push origin --delete <ブランチ名>
+  git fetch --prune
+  ```
+
+  そのうえで worktree のパスとブランチ名を示し、作成元のツールで片付けるよう伝える。
+  worktree を消してもローカルブランチが残ることがあるので、
+  [reference/existing-worktree.md](reference/existing-worktree.md) の消し方も添える。
+
+  手順 3 で作った worktree では、以下を行う。
+
   先に worktree と main の両方で `git status --short` を確認する。未コミット変更やユーザー所有の
   未追跡ファイルがあれば削除せず止まる。Codex では全コマンドを main checkout の `workdir` で行う。
 
@@ -295,7 +363,7 @@ CI が通ったら、次の 3 点をチャットに出してユーザーの承�
 
 - **12-d** `*.code-workspace` から worktree の記載を消す
 
-  手順 4 をスキップした環境（Cowork など）ではここもスキップする。
+  手順 4 をスキップしたとき（既存の worktree、Cowork など）はここもスキップする。
   手順 4 で追記した `folders` の要素だけを **Edit で**取り除く。メイン自身の要素・
   他の worktree の要素・`settings` などは残し、新規作成していた場合もファイルごとは消さない。
   メインチェックアウト側への書き込みなので **12-a で出た後に**行う。
@@ -311,6 +379,7 @@ CI が通ったら、次の 3 点をチャットに出してユーザーの承�
 | ファイル | 内容 |
 | --- | --- |
 | [reference/troubleshooting.md](reference/troubleshooting.md) | 落ちる原因（既知）、中断時の扱い、`*.code-workspace` 編集の分岐 |
+| [reference/existing-worktree.md](reference/existing-worktree.md) | 既存の worktree を使ったときの、マージ後のローカルブランチの消し方 |
 | [reference/rename-branch.md](reference/rename-branch.md) | 作業途中でブランチ名を変える手順 |
 | [reference/ci-watch.md](reference/ci-watch.md) | CI 監視の制約と `watch_pr.py` が担う判断、`gh` が無い環境での都度確認 |
 | [reference/github-mcp.md](reference/github-mcp.md) | 経路の判定と、gh ↔ GitHub MCP の対応表 |

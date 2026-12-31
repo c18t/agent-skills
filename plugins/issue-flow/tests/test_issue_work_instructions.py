@@ -7,6 +7,7 @@ PLUGIN_ROOT = Path(__file__).resolve().parents[1]
 SKILL = PLUGIN_ROOT / "skills" / "issue-work" / "SKILL.md"
 BOUNDARIES = PLUGIN_ROOT / "skills" / "issue-work" / "reference" / "runtime-boundaries.md"
 GITHUB_MCP = PLUGIN_ROOT / "skills" / "issue-work" / "reference" / "github-mcp.md"
+EXISTING = PLUGIN_ROOT / "skills" / "issue-work" / "reference" / "existing-worktree.md"
 TROUBLESHOOTING = PLUGIN_ROOT / "skills" / "issue-work" / "reference" / "troubleshooting.md"
 
 
@@ -127,6 +128,59 @@ class TestApprovalPoints(unittest.TestCase):
         gates = [line for line in self.skill.splitlines()
                  if line.startswith("### ") and "🛑" in line]
         self.assertEqual(len(gates), 2)
+
+
+class TestExistingWorktree(unittest.TestCase):
+    """既存の worktree で始めたら、それを使い、作っていないものは消さない。"""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.skill = SKILL.read_text(encoding="utf-8")
+        cls.detect_step = cls.skill.split("### 1-b. ", 1)[1].split("### 2. ", 1)[0]
+        cls.merge_step = cls.skill.split("### 12. ", 1)[1].split("## 例外時の参照先", 1)[0]
+        cls.cleanup = cls.merge_step.split("**12-c**", 1)[1].split("**12-d**", 1)[0]
+        cls.existing_cleanup = cls.cleanup.split("手順 3 で作った worktree では", 1)[0]
+        cls.existing = EXISTING.read_text(encoding="utf-8")
+        cls.boundaries = BOUNDARIES.read_text(encoding="utf-8")
+
+    def test_detection_uses_git_state_only(self):
+        self.assertIn("git rev-parse --path-format=absolute --git-dir --git-common-dir",
+                      self.detect_step)
+        self.assertIn("git branch --show-current", self.detect_step)
+        self.assertNotIn("orca", self.skill.lower())
+
+    def test_reuse_requires_every_condition(self):
+        for marker in ("すべて満たすときだけ", "デフォルトブランチではなく", "detached HEAD",
+                       "git status --short", "無関係なコミットが無い",
+                       "止まってユーザーに聞く"):
+            with self.subTest(marker=marker):
+                self.assertIn(marker, self.detect_step)
+
+    def test_reuse_skips_creation_steps(self):
+        self.assertIn("手順 2〜5 を省いて手順 6 へ進む", self.detect_step)
+        self.assertIn("改名しない", self.detect_step)
+        self.assertIn("`*.code-workspace` には登録しない", self.detect_step)
+
+    def test_merge_runs_from_the_main_checkout(self):
+        self.assertIn('(cd "<メインのパス>" && gh pr merge', self.merge_step)
+        self.assertIn('--body-file "<本文ファイルの絶対パス>"', self.merge_step)
+
+    def test_cleanup_keeps_what_it_did_not_create(self):
+        self.assertIn("git push origin --delete", self.existing_cleanup)
+        self.assertIn("git fetch --prune", self.existing_cleanup)
+        for command in ("git worktree remove", "git branch -D"):
+            with self.subTest(command=command):
+                self.assertNotIn(command, self.existing_cleanup)
+                self.assertIn(command, self.cleanup)
+
+    def test_leftover_branch_is_deleted_only_when_fully_merged(self):
+        for marker in ("MERGED", "headRefOid", "git rev-parse", "git branch -D",
+                       "消さずにユーザーに聞く"):
+            with self.subTest(marker=marker):
+                self.assertIn(marker, self.existing)
+
+    def test_codex_boundaries_cover_existing_worktrees(self):
+        self.assertIn("手順 1-b", self.boundaries)
 
 
 if __name__ == "__main__":

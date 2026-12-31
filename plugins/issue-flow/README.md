@@ -36,7 +36,7 @@ Issue and PR numbers are assigned at creation, so the body is written without th
 
 Given an issue number:
 
-1. `gh issue view` — reads the issue in full (the content is what the implementation step works from)
+1. `gh issue view` — reads the issue in full (the content is what the implementation step works from). Then checks, from git state alone, whether the session already sits in a dedicated worktree: a linked worktree on a non-default branch, with a clean tree and no commits unrelated to the issue. If so it works there and skips steps 2–5; if it is in a worktree that fails any of those, it stops and asks
 2. Derives a [Conventional Branch](https://conventionalbranch.org/) name `<prefix>/<number>-<english-slug>` — the prefix (`feature` / `bugfix` / `hotfix` / `release` / `chore`) is chosen from the issue's labels — and a worktree path `.claude/worktrees/<branch-slug>`
 3. `git worktree add`
 4. Registers the worktree in `folders` of the repo's `*.code-workspace` — named after the branch, so VSCode shows which worktree is which — creating `<repo>.code-workspace` if none exists
@@ -48,7 +48,7 @@ Given an issue number:
 10. Pushes and opens the PR once you approve
 11. Waits for CI via `scripts/watch_pr.py` under the Monitor tool, then asks for merge approval
     with the squash commit message it intends to use
-12. Squash-merges with `--subject`/`--body-file` from the main checkout, verifies both trees are safe to clean, removes the worktree, and drops its `folders` entry
+12. Squash-merges with `--subject`/`--body-file` from the main checkout, verifies both trees are safe to clean, removes the worktree, and drops its `folders` entry. A worktree it did not create is left alone, along with its local branch: only the remote branch is deleted, and you are told what to clean up with the tool that made it
 
 Step 12 passes an explicit subject and body because GitHub otherwise defaults the squash commit
 body to every branch commit message concatenated, which then has to be edited in the web UI.
@@ -165,7 +165,7 @@ See [skills/issue-draft/SKILL.md](skills/issue-draft/SKILL.md),
 - Creating an issue is gated on an explicit go-ahead, since the only undo is closing it
 - Merging is gated on an explicit go-ahead every time. CI passing is not treated as approval, and neither is the review of the PR content (step 9 in `issue-work`, step 9 in `release-merge`)
 - `release-merge` gates once more, before anything is created: the PR list, merge order, branch name, and version go to review at step 2, because a release branch named wrong is only cheap to fix before it is pushed
-- The worktree is removed only as part of a completed merge (step 12). If the run stops earlier, it is kept so the work can be resumed by entering the same path again
+- The worktree is removed only as part of a completed merge (step 12). If the run stops earlier, it is kept so the work can be resumed by entering the same path again. A worktree that already existed when `issue-work` started is never removed by it; [skills/issue-work/reference/existing-worktree.md](skills/issue-work/reference/existing-worktree.md) covers the local branch that can be left behind
 - The worktree is created manually under `.claude/worktrees/`, so cleanup remains an explicit `git worktree remove`; Claude Code's sweeper leaves manually created worktrees alone. Both skills use that one placement: a sibling path outside the repository falls outside Codex's writable root, so even a temporary directory next to the tree then needs an extra approval
 - The merge method is not interchangeable and neither skill falls back. `issue-work` squashes; `release-merge` uses a merge commit in **both** directions, because a squash rewrites the head SHA and the included PRs then never register as merged. If the repository has the required method disabled, the skill reports it and stops
 - Renaming a branch mid-run is a rename, not a re-cut: `git branch -m`, then `git worktree move` after leaving the worktree, then the matching `folders` entry. `mv` would leave the worktree's git metadata pointing at the old path
