@@ -29,6 +29,11 @@ worktree は `<main-root>/.claude/worktrees/<branch-slug>` に作り、その絶
 `.claude/worktrees/` は Claude Code の既定配置でもあり、`EnterWorktree` 利用時の都度承認を避けられる。
 手動の `git worktree add` で作った worktree は Claude Code の自動掃除対象ではない。
 
+`issue-work` の手順 1-b で**既存の worktree** を使うときは、上の配置とブランチ名の規約を当てはめない。
+`git rev-parse --show-toplevel` の絶対パスと今のブランチ名を予定値として固定し、以下の `workdir` と
+preflight は同じに守る。リポジトリ外にある worktree では、共有の `.git` が writable root の外になり得る。
+`git commit` や `git fetch` が書き込みを拒まれたら、同じコマンドを権限昇格して再実行する。
+
 Codex では Git、テスト、検索、ファイル読み書きの**すべて**に worktree の絶対パスを `workdir` として
 渡す。相対パスだけで境界を推測せず、main checkout を作業用 `workdir` にしない。
 
@@ -50,6 +55,9 @@ Codex では `ExitWorktree` の代わりに、メイン checkout の絶対パス
 `gh pr merge`、`git worktree remove`、ローカルブランチ削除、workspace 登録解除は worktree 外から行う。
 `release-merge` の release → main も同じく main checkout から行う（PR 同士のローカル merge までは
 worktree 側）。
+
+`issue-work` で既存の worktree を使ったときは、`gh pr merge` だけを main checkout の `workdir` で行い、
+worktree・ローカルブランチの削除と workspace 登録解除は行わない（`SKILL.md` の手順 12）。
 
 cleanup 前に main と worktree の両方で `git status --short` を取り、worktree 側が clean であることを
 確認する。main の既存変更と未追跡ファイルはユーザー所有として扱い、復元・上書き・削除しない。

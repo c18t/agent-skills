@@ -11,6 +11,9 @@
 worktree のディレクトリは残るので、`EnterWorktree` に同じ `path` を渡せば再び入れる。Codex では
 移動操作をせず、再開時も絶対 `workdir` と preflight を使う。
 
+既存の worktree で始めたとき（手順 1-b）は、`ExitWorktree` では戻れない。worktree を残すことと、
+メイン側で作業するにはメインのチェックアウトでセッションを開く必要があることを伝える。
+
 `action: "remove"` は使わない。このスキルの worktree は手動の `git worktree add` で作るため
 `ExitWorktree` の管理外にあり、削除は `git worktree remove` で行う（手順 12-c）。
 
@@ -63,7 +66,8 @@ worktree のディレクトリは残るので、`EnterWorktree` に同じ `path`
 - **worktree の中から `gh pr merge` を実行する** … GitHub 側のマージは成功するのに `gh` の
   ローカル後処理が `fatal: '<デフォルトブランチ>' is already checked out at '<メインのパス>'` で
   失敗する。**コマンドは非ゼロ終了するがマージは完了している**ため、失敗と読んで再実行すると
-  マージ済みの PR を操作することになる。12-a で先に出る
+  マージ済みの PR を操作することになる。12-a で先に出る。既存の worktree では 12-b の
+  `(cd "<メインのパス>" && gh pr merge ...)` で実行する
 - **`gh pr merge` が失敗した** … 再実行の前に `gh pr view <PR番号> --json state,mergedAt` で
   マージ済みかどうかを確かめる（`state: MERGED` なら完了している）
 - **`--subject` / `--body-file` を省く** … GitHub が各コミットのメッセージを連結した本文を
