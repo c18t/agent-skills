@@ -8,10 +8,10 @@ description: "GitHub issue 番号を受け取り、専用 worktree の作業境�
 引数は issue 番号（`123` でも `#123` でも可）。
 
 issue を読み、専用の worktree を作って作業境界を固定し、その中で実装・検証・コミットまで進めて、
-PR 本文をユーザーにレビューしてもらってから PR を作る。
+PR のタイトルと本文をユーザーにレビューしてもらってから PR を作る。
 マージの承認を得たら squash merge し、worktree を片付ける。
 
-ユーザーの承認を取るのは 2 箇所（手順 9 の PR 本文と手順 11 のマージ）。それ以外は続けて進めてよい。
+ユーザーの承認を取るのは 2 箇所（手順 9 の PR タイトル・本文と手順 11 のマージ）。それ以外は続けて進めてよい。
 
 GitHub の読み書きは `gh` CLI か GitHub MCP のどちらかで行う。着手前に
 [reference/github-mcp.md](reference/github-mcp.md) の判定順で経路を 1 回だけ決める
@@ -154,9 +154,15 @@ Git・テスト・ファイル操作はすべてその絶対パスを `workdir` 
 
 マージ時に squash で 1 つにまとまるので、作業の区切りごとに分けて構わない。
 
+**この手順では承認を待たない。** スキルが案の提示を求めるときも、メッセージ案と振り分けの候補を
+チャットに出して、そのままコミットする。push 前なら直せるうえ、最後は squash でまとまるため。
+
+- PR 本文や issue に回す候補 … 手順 9 で PR 本文と一緒に見せる
+- コミット分割の候補 … 分け方は `main` に残らないので、返事を待たずに自分で決める
+
 ### 9. PR の内容をチャットに書き出す 🛑
 
-PR テンプレートを決めて、見出しを埋めた本文をチャットに全文書き出す。`resolves: #<番号>` を忘れない。
+PR テンプレートを決めて、見出しを埋めた本文を PR タイトルと一緒にチャットへ全文書き出す。`resolves: #<番号>` を忘れない。
 Codex では先に [reference/runtime-boundaries.md](reference/runtime-boundaries.md) の helper を 1 回だけ
 実行し、返された `.codex/tmp/<ID>/` の下へ PR 本文と以降の一時ファイルを保存する。
 
@@ -166,15 +172,19 @@ Codex では先に [reference/runtime-boundaries.md](reference/runtime-boundarie
 | 無い | 同梱の既定 [templates/pull_request.md](templates/pull_request.md) |
 
 どちらを使ったかを本文と一緒に 1 行で伝える。
+
+PR タイトルは**手順 8 と同じ規約で書く**。squash 後に `main` へ残るコミットの件名になるため。
+末尾の `(#<PR番号>)` はまだ付けない（マージ時に手順 12 で付ける）。
+
 **この手順では push も `gh pr create` も実行しない。** 承認されるまで待つ。
 
 ### 10. 承認されたら PR を作る
 
-やること: ブランチを push し、承認された本文で PR を作る。
+やること: ブランチを push し、承認されたタイトルと本文で PR を作る。
 
 ```bash
 git push -u origin <ブランチ名>
-gh pr create --title "<タイトル>" --body-file <本文ファイル>
+gh pr create --title "<承認されたタイトル>" --body-file <本文ファイル>
 ```
 
 MCP 経路は `create_branch` → `push_files` → `create_pull_request`（`git push` の認証が
@@ -184,7 +194,7 @@ MCP 経路は `create_branch` → `push_files` → `create_pull_request`（`git 
 必ず確認する。** 1 コミットに畳まれる注意と照合手順は
 [reference/github-mcp.md](reference/github-mcp.md)。
 
-PR 本文は手順 9 で承認されたものをそのまま使う。作成後、PR の URL を伝える。
+PR のタイトルと本文は手順 9 で承認されたものをそのまま使う。作成後、PR の URL を伝える。
 
 ### 11. CI を待ち、マージの確認を取る 🛑
 

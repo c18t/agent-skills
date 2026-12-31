@@ -43,8 +43,8 @@ Given an issue number:
 5. Uses **`EnterWorktree`** when available; in Codex it fixes the absolute `workdir` and runs a root/branch preflight before every operation
 6. Implements the fix inside the worktree
 7. Runs the project's linters and type checks (`.mise.toml` / `package.json` / `.pre-commit-config.yaml` / `markdownlint-cli2`)
-8. Commits (freely, in as many commits as the work needs), taking the message conventions from the repository and user instructions — an enabled commit-message skill first, then `CLAUDE.md` and the like — rather than defining its own
-9. Creates a thread-scoped `.codex/tmp/<id>/` in Codex, then **writes the PR body into the chat for review — it does not call `gh pr create`** — filled from `.github/pull_request_template.md`, or from the bundled default [skills/issue-work/templates/pull_request.md](skills/issue-work/templates/pull_request.md) when the repository has none
+8. Commits (freely, in as many commits as the work needs), taking the message conventions from the repository and user instructions — an enabled commit-message skill first, then `CLAUDE.md` and the like — rather than defining its own. Shows the message in the chat and commits without waiting for approval, since the commits are squashed in the end
+9. Creates a thread-scoped `.codex/tmp/<id>/` in Codex, then **writes the PR title and body into the chat for review — it does not call `gh pr create`**. The title follows the same conventions as the commits, because it becomes the squash commit subject; the body is filled from `.github/pull_request_template.md`, or from the bundled default [skills/issue-work/templates/pull_request.md](skills/issue-work/templates/pull_request.md) when the repository has none
 10. Pushes and opens the PR once you approve
 11. Waits for CI via `scripts/watch_pr.py` under the Monitor tool, then asks for merge approval
     with the squash commit message it intends to use
@@ -163,7 +163,7 @@ See [skills/issue-draft/SKILL.md](skills/issue-draft/SKILL.md),
 - Templates are resolved project-first: the repository's own `.github/` template wins, and the bundled default under the skill's `templates/` is used only when there is none. The skill states which one it used when it presents the body
 - The three skills are deliberately separate invocations. `issue-draft` stops at the URL rather than starting the work, because filing an issue and picking it up are different decisions. `release-merge` starts from PR numbers, not an issue, so it carries its own worktree steps rather than calling `issue-work`
 - Creating an issue is gated on an explicit go-ahead, since the only undo is closing it
-- Merging is gated on an explicit go-ahead every time. CI passing is not treated as approval, and neither is the review of the PR body (step 9 in `issue-work`, step 9 in `release-merge`)
+- Merging is gated on an explicit go-ahead every time. CI passing is not treated as approval, and neither is the review of the PR content (step 9 in `issue-work`, step 9 in `release-merge`)
 - `release-merge` gates once more, before anything is created: the PR list, merge order, branch name, and version go to review at step 2, because a release branch named wrong is only cheap to fix before it is pushed
 - The worktree is removed only as part of a completed merge (step 12). If the run stops earlier, it is kept so the work can be resumed by entering the same path again
 - The worktree is created manually under `.claude/worktrees/`, so cleanup remains an explicit `git worktree remove`; Claude Code's sweeper leaves manually created worktrees alone. Both skills use that one placement: a sibling path outside the repository falls outside Codex's writable root, so even a temporary directory next to the tree then needs an extra approval
