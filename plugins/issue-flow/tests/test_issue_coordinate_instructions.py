@@ -34,6 +34,15 @@ class TestIssueCoordinate(unittest.TestCase):
         self.assertNotRegex(
             self.skill, r"orca (orchestration|worktree|terminal|skills)\b")
 
+    def test_tool_skill_is_chosen_from_the_available_ones(self):
+        self.assertIn("使えるスキルの一覧から、そのツールを扱うものを選んで起動する",
+                      self.skill)
+        readme = (SKILLS.parent / "README.md").read_text(encoding="utf-8")
+        for name in ("orca-cli", "`orchestration`"):
+            with self.subTest(name=name):
+                self.assertNotIn(name, self.skill)
+                self.assertNotIn(name, readme)
+
     def test_worker_invokes_issue_work_in_handoff_mode(self):
         self.assert_markers(step(self.skill, 2), (
             "スキルとして起動する", "引き渡しモード", "リポジトリと worktree の外",
@@ -42,6 +51,11 @@ class TestIssueCoordinate(unittest.TestCase):
     def test_questions_and_permissions(self):
         self.assert_markers(step(self.skill, 3), (
             "自分で決めずにユーザーに聞く", "調整役が代わりに出さない"))
+
+    def test_whole_diff_is_checked_against_the_issue(self):
+        self.assert_markers(step(self.skill, 4), (
+            "git diff origin/<デフォルトブランチ>...<ブランチ名>", "最後まで読む",
+            "ファイルごとに分けて残りも読む", "issue の要件と\n**1 つずつ照らし合わせる"))
 
     def test_pr_approval_is_bound_to_what_was_shown(self):
         self.assert_markers(step(self.skill, 5), (
@@ -54,7 +68,11 @@ class TestIssueCoordinate(unittest.TestCase):
             "--head <ブランチ名>"))
 
     def test_fixes_need_a_new_approval_before_push(self):
-        self.assertIn("push の前に承認を取り直す", step(self.skill, 7))
+        fixes = step(self.skill, 7)
+        order = [fixes.index(marker) for marker in (
+            "push の前に承認を取り直す", "**push の直前に**",
+            "HEAD が承認されたコミットと", "違えば push せず", "`gh pr edit` で反映する")]
+        self.assertEqual(order, sorted(order))
 
     def test_merge_has_its_own_approval_and_pins_the_commit(self):
         self.assertIn("PR の承認をマージの承認と\n見なさない", step(self.skill, 7))

@@ -1,6 +1,6 @@
 # issue-flow
 
-Four skills covering the life of an issue: `issue-draft` writes one, `issue-work` works it through to a squash merge, `issue-coordinate` hands several to worker sessions and keeps the approvals, and `release-merge` integrates the PRs that cannot land one at a time.
+Skills covering the life of an issue: `issue-draft` writes one, `issue-work` works it through to a squash merge, `issue-coordinate` hands several to worker sessions and keeps the approvals, and `release-merge` integrates the PRs that cannot land one at a time.
 
 ## Problem
 
@@ -67,10 +67,10 @@ When a coordinator asks for a handoff, `issue-work` ends at step 9 instead: it w
 Given one or more issue numbers, the session becomes a coordinator and implements nothing itself:
 
 1. Reads every issue, so it can answer workers' questions from them and take the rest to you
-2. Creates a worktree and starts a supervised worker per issue, following the skill of whatever tool provides them (in Orca, `orca-cli` and `orchestration`). Each worker is told to invoke `issue-work` in handoff mode; the procedure is not copied into the request
-3. Checks each report against the actual branch, then **shows you the full PR title and body**. An approval covers one issue, one commit, and the text shown — if any of them changes, it asks again
+2. Creates a worktree and starts a supervised worker per issue, following whichever available skill covers the tool that provides them. Each worker is told to invoke `issue-work` in handoff mode; the procedure is not copied into the request
+3. Checks each report against the actual branch, reads the whole diff against each requirement in the issue, then **shows you the full PR title and body**. An approval covers one issue, one commit, and the text shown — if any of them changes, it asks again
 4. Pushes and opens the PR, after confirming that the branch is still at the approved commit
-5. Waits for CI. Fixes go back to the worker, and the new commit needs a new approval before it is pushed
+5. Waits for CI. Fixes go back to the worker, and the new commit needs a new approval before it is pushed, with the same check that the branch is still at the approved commit
 6. Shows the worker's retrospective along with the merge confirmation, then squash-merges with `--match-head-commit`
 7. Removes the worktree with the tool that made it, then the local and remote branches, without asking, but only when they are at the merged commit
 
