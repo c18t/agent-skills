@@ -79,6 +79,17 @@ class TestIssueCoordinate(unittest.TestCase):
             "`gh pr edit` で反映し")]
         self.assertEqual(order, sorted(order))
 
+    def test_conflicts_are_resolved_by_merging(self):
+        flow = step(self.skill, 7).split("#### 修正の流れ", 1)[1]
+        self.assert_markers(flow, (
+            "衝突は rebase ではなく", "`origin/<デフォルトブランチ>` を merge して直す",
+            "force push が要らず", "承認済みのコミットが残る"))
+
+    def test_pr_body_format_is_checked_before_asking_for_approval(self):
+        self.assert_markers(step(self.skill, 4), (
+            "決まった書式どおりか", "リポジトリのテンプレート", "署名行",
+            "承認を\n求める前に作業役に戻す"))
+
     def test_worktree_is_inspected_without_moving_into_it(self):
         self.assert_markers(step(self.skill, 4), (
             "worktree に `cd` しない", "git -C <worktree のパス> status --short"))
@@ -86,7 +97,12 @@ class TestIssueCoordinate(unittest.TestCase):
 
     def test_merge_has_its_own_approval_and_pins_the_commit(self):
         self.assertIn("PR の承認をマージの承認と\n見なさない", step(self.skill, 7))
-        self.assertIn("--match-head-commit <承認されたコミット>", step(self.skill, 8))
+        merge = step(self.skill, 8)
+        # フラグの渡し方は issue-work の 12-b にあるので、ここでは繰り返さない
+        self.assertNotIn("--match-head-commit <承認されたコミット>", merge)
+        self.assert_markers(merge, (
+            "`issue-work` の 12-b", "`--match-head-commit` を外して再実行せず",
+            "**このスキルの手順 4 に戻る。**"))
 
     def test_cleanup_checks_commits_before_removing_the_worktree(self):
         cleanup = step(self.skill, 8)

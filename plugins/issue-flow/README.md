@@ -68,9 +68,9 @@ Given one or more issue numbers, the session becomes a coordinator and implement
 
 1. Reads every issue, so it can answer workers' questions from them and take the rest to you
 2. Creates a worktree and starts a supervised worker per issue, following whichever available skill covers the tool that provides them. Each worker is told to invoke `issue-work` in handoff mode; the procedure is not copied into the request
-3. Checks each report against the actual branch, reads the whole diff against each requirement in the issue, then **shows you the full PR title and body**. An approval covers one issue, one commit, and the text shown — if any of them changes, it asks again
+3. Checks each report against the actual branch, reads the whole diff against each requirement in the issue, checks that the PR body follows the required format (the template, any required attribution line), then **shows you the full PR title and body**. An approval covers one issue, one commit, and the text shown — if any of them changes, it asks again
 4. Pushes and opens the PR, after confirming that the branch is still at the approved commit
-5. Waits for CI. Every fix takes the same path, whether it comes from CI, a review, a conflict, or the retrospective: the worker fixes it and reports what changed since the last report, the coordinator checks that report, and the new commit needs a new approval before it is pushed, with the same check that the branch is still at the approved commit
+5. Waits for CI. Every fix takes the same path, whether it comes from CI, a review, a conflict, or the retrospective: the worker fixes it and reports what changed since the last report, the coordinator checks that report, and the new commit needs a new approval before it is pushed, with the same check that the branch is still at the approved commit. Conflicts are resolved by merging the default branch rather than rebasing, so no force push is needed and the approved commits stay
 6. Shows the worker's retrospective along with the merge confirmation, then squash-merges with `--match-head-commit`
 7. Removes the worktree with the tool that made it, then the local and remote branches, without asking, but only when they are at the merged commit
 
