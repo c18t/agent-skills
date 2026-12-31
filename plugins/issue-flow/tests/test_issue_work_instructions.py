@@ -240,7 +240,8 @@ class TestHandoffMode(unittest.TestCase):
     def test_report_items_are_complete(self):
         for marker in ("項目を省かない", "HEAD のコミット", "PR タイトル",
                        "PR 本文ファイルの絶対パス", "実行した検査と結果", "懸念点",
-                       "PR 本文や issue に回す候補", "同じ形で報告し直す"):
+                       "PR 本文や issue に回す候補", "同じ形で報告し直し",
+                       "「前回から変わった点」を足す", "前回報告した HEAD のコミット"):
             with self.subTest(marker=marker):
                 self.assertIn(marker, self.handoff)
 
