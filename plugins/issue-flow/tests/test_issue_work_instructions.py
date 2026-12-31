@@ -70,8 +70,18 @@ class TestCommitMessageDelegation(unittest.TestCase):
 
     def test_commit_step_delegates_to_repository_and_user(self):
         self.assertIn("リポジトリとユーザーの指示に従う", self.commit_step)
-        self.assertIn("一度だけ見る", self.commit_step)
         self.assertIn("スキルを優先する", self.commit_step)
+
+    def test_commit_step_invokes_the_skill_instead_of_reading_it(self):
+        self.assertIn("使えるスキルの一覧を見る", self.commit_step)
+        self.assertIn("スキルとして起動してから", self.commit_step)
+        self.assertIn("ファイルとして読むだけで済ませない", self.commit_step)
+        self.assertIn("1 つの issue の作業につき 1 回", self.commit_step)
+
+    def test_skill_does_not_name_a_specific_commit_skill(self):
+        for marker in ("common-sense", "commit-message"):
+            with self.subTest(marker=marker):
+                self.assertNotIn(marker, self.skill)
 
     def test_skill_does_not_define_its_own_format(self):
         for marker in ("type(scope): description", "日本語の箇条書き",
