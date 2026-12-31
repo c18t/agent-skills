@@ -135,6 +135,15 @@ class TestChecksBeforeCommit(unittest.TestCase):
         self.assertIn("git diff --staged", self.commit_step)
         self.assertIn("前の段が終わる前に次を始めない", self.commit_step)
 
+    def test_truncated_diff_is_read_to_the_end(self):
+        for marker in ("出力が途中で切れたら", "git diff --staged -- <パス>", "最後まで読む"):
+            with self.subTest(marker=marker):
+                self.assertIn(marker, self.commit_step)
+
+    def test_external_specs_are_checked_before_writing(self):
+        solve_step = self.skill.split("### 6. ", 1)[1].split("### 7. ", 1)[0]
+        self.assertIn("公式の文書か `--help` で\n確かめてから書く", solve_step)
+
 
 class TestApprovalPoints(unittest.TestCase):
     """手順 8 は承認を待たず、手順 9 で PR タイトルと本文の承認を取る。"""
@@ -262,6 +271,32 @@ class TestRetrospective(unittest.TestCase):
                        "無ければ「なし」", "ユーザーが選んだものだけ行う"):
             with self.subTest(marker=marker):
                 self.assertIn(marker, self.merge_gate)
+
+
+class TestMergePinning(unittest.TestCase):
+    """マージの承認をコミットに結びつけ、増えたコミットを一緒に入れない。"""
+
+    @classmethod
+    def setUpClass(cls):
+        skill = SKILL.read_text(encoding="utf-8")
+        cls.merge_gate = skill.split("### 11. ", 1)[1].split("### 12. ", 1)[0]
+        cls.merge_step = skill.split("**12-b**", 1)[1].split("**12-c**", 1)[0]
+        cls.github_mcp = GITHUB_MCP.read_text(encoding="utf-8")
+
+    def test_approval_covers_the_shown_commit(self):
+        for marker in ("headRefOid", "見せたコミットに結びつける", "承認を取り直す"):
+            with self.subTest(marker=marker):
+                self.assertIn(marker, self.merge_gate)
+
+    def test_every_merge_command_is_pinned(self):
+        self.assertEqual(self.merge_step.count("gh pr merge <PR番号> --squash"), 2)
+        self.assertEqual(
+            self.merge_step.count("--match-head-commit <承認されたコミット>"), 2)
+        self.assertIn("外して再実行せず", self.merge_step)
+
+    def test_mcp_merge_is_pinned(self):
+        self.assertIn("expectedHeadSha", self.merge_step)
+        self.assertIn("`merge_pull_request` の `expectedHeadSha`", self.github_mcp)
 
 
 if __name__ == "__main__":
