@@ -60,5 +60,34 @@ class TestCodexWorktreeBoundaryInstructions(unittest.TestCase):
                 self.assertIn(marker, self.github_mcp)
 
 
+class TestCommitMessageDelegation(unittest.TestCase):
+    """形式はリポジトリ側の規約に委ね、issue-flow が要る機構だけを持つ。"""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.skill = SKILL.read_text(encoding="utf-8")
+        cls.commit_step = cls.skill.split("### 8. ", 1)[1].split("### 9. ", 1)[0]
+
+    def test_commit_step_delegates_to_repository_and_user(self):
+        self.assertIn("リポジトリとユーザーの指示に従う", self.commit_step)
+        self.assertIn("一度だけ見る", self.commit_step)
+        self.assertIn("スキルを優先する", self.commit_step)
+
+    def test_skill_does_not_define_its_own_format(self):
+        for marker in ("type(scope): description", "日本語の箇条書き",
+                       "Conventional Commits に従う"):
+            with self.subTest(marker=marker):
+                self.assertNotIn(marker, self.skill)
+
+    def test_squash_body_follows_the_same_conventions(self):
+        self.assertIn("手順 8 と同じ規約で書く", self.skill)
+
+    def test_required_mechanisms_are_kept(self):
+        self.assertIn("`resolves: #<番号>` を忘れない", self.skill)
+        self.assertIn(
+            '--subject "<承認されたタイトル> (#<PR番号>)"', self.skill
+        )
+
+
 if __name__ == "__main__":
     unittest.main()

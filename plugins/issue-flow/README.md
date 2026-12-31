@@ -43,7 +43,7 @@ Given an issue number:
 5. Uses **`EnterWorktree`** when available; in Codex it fixes the absolute `workdir` and runs a root/branch preflight before every operation
 6. Implements the fix inside the worktree
 7. Runs the project's linters and type checks (`.mise.toml` / `package.json` / `.pre-commit-config.yaml` / `markdownlint-cli2`)
-8. Commits using Conventional Commits (freely, in as many commits as the work needs)
+8. Commits (freely, in as many commits as the work needs), taking the message conventions from the repository and user instructions — an enabled commit-message skill first, then `CLAUDE.md` and the like — rather than defining its own
 9. Creates a thread-scoped `.codex/tmp/<id>/` in Codex, then **writes the PR body into the chat for review — it does not call `gh pr create`** — filled from `.github/pull_request_template.md`, or from the bundled default [skills/issue-work/templates/pull_request.md](skills/issue-work/templates/pull_request.md) when the repository has none
 10. Pushes and opens the PR once you approve
 11. Waits for CI via `scripts/watch_pr.py` under the Monitor tool, then asks for merge approval
