@@ -158,7 +158,6 @@ celerybeat.pid
 
 # Environments
 .env
-.claude/worktrees/
 .venv
 env/
 venv/
