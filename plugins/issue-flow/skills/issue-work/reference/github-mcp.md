@@ -2,6 +2,7 @@
 
 3 スキル（issue-draft / issue-work / release-merge）の各手順から参照する。
 GitHub の読み書きの経路は `gh` CLI と GitHub MCP サーバーの 2 つで、この表で対応させる。
+`issue-coordinate` は gh 経路だけで動く（理由は同スキルの「委任に使うツール」）。
 どちらの経路でも、各手順の 🛑（承認）の位置は変わらない。
 
 ## 経路の判定

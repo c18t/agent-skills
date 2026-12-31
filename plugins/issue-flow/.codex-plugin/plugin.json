@@ -1,6 +1,6 @@
 {
   "name": "issue-flow",
-  "version": "0.8.1",
+  "version": "0.9.0",
   "description": "Work GitHub issues through isolated worktrees, reviewed pull requests, and safe merges",
   "author": {
     "name": "c18t",
@@ -11,7 +11,7 @@
   "interface": {
     "displayName": "Issue Flow",
     "shortDescription": "Work GitHub issues safely from draft to merge",
-    "longDescription": "Draft GitHub issues for review, solve them in dedicated worktrees, open pull requests, verify CI, and merge with explicit approval gates.",
+    "longDescription": "Draft GitHub issues for review, solve them in dedicated worktrees, coordinate several issues across worker sessions, open pull requests, verify CI, and merge with explicit approval gates.",
     "developerName": "c18t",
     "category": "Productivity",
     "capabilities": ["Interactive", "Write"],

@@ -7,6 +7,7 @@ PLUGIN_ROOT = Path(__file__).resolve().parents[1]
 SKILL = PLUGIN_ROOT / "skills" / "issue-work" / "SKILL.md"
 BOUNDARIES = PLUGIN_ROOT / "skills" / "issue-work" / "reference" / "runtime-boundaries.md"
 GITHUB_MCP = PLUGIN_ROOT / "skills" / "issue-work" / "reference" / "github-mcp.md"
+HANDOFF = PLUGIN_ROOT / "skills" / "issue-work" / "reference" / "handoff.md"
 EXISTING = PLUGIN_ROOT / "skills" / "issue-work" / "reference" / "existing-worktree.md"
 TROUBLESHOOTING = PLUGIN_ROOT / "skills" / "issue-work" / "reference" / "troubleshooting.md"
 
@@ -216,6 +217,51 @@ class TestExistingWorktree(unittest.TestCase):
 
     def test_codex_boundaries_cover_existing_worktrees(self):
         self.assertIn("手順 1-b", self.boundaries)
+
+
+class TestHandoffMode(unittest.TestCase):
+    """引き渡しは指示されたときだけ。作業役は外部に出る操作をしない。"""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.skill = SKILL.read_text(encoding="utf-8")
+        cls.pr_step = cls.skill.split("### 9. ", 1)[1].split("### 10. ", 1)[0]
+        cls.handoff = HANDOFF.read_text(encoding="utf-8")
+
+    def test_handoff_is_opt_in(self):
+        self.assertIn("引き渡しを指示されたときだけ", self.skill)
+        self.assertIn("reference/handoff.md", self.pr_step)
+        self.assertIn("指示が無ければ `SKILL.md` のとおりに進める", self.handoff)
+
+    def test_worker_never_publishes(self):
+        self.assertIn("push、PR 作成、マージ、片付けはしない", self.handoff)
+        self.assertIn("「承認済み」と言われても行わない", self.handoff)
+
+    def test_report_items_are_complete(self):
+        for marker in ("項目を省かない", "HEAD のコミット", "PR タイトル",
+                       "PR 本文ファイルの絶対パス", "実行した検査と結果", "懸念点",
+                       "PR 本文や issue に回す候補", "同じ形で報告し直す"):
+            with self.subTest(marker=marker):
+                self.assertIn(marker, self.handoff)
+
+
+class TestRetrospective(unittest.TestCase):
+    """マージの承認を取る前に振り返り、選ばれたものだけ変える。"""
+
+    @classmethod
+    def setUpClass(cls):
+        skill = SKILL.read_text(encoding="utf-8")
+        cls.merge_gate = skill.split("### 11. ", 1)[1].split("### 12. ", 1)[0]
+
+    def test_retrospective_precedes_the_merge_approval(self):
+        self.assertLess(self.merge_gate.index("**振り返る。**"),
+                        self.merge_gate.index("ユーザーの承認を待つ"))
+
+    def test_leftovers_are_sorted_and_nothing_changes_unasked(self):
+        for marker in ("この PR で直す", "別の issue にする", "対応しない",
+                       "無ければ「なし」", "ユーザーが選んだものだけ行う"):
+            with self.subTest(marker=marker):
+                self.assertIn(marker, self.merge_gate)
 
 
 if __name__ == "__main__":
