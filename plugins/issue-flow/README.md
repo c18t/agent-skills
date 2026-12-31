@@ -1,6 +1,6 @@
 # issue-flow
 
-Three skills covering the life of an issue: `issue-draft` writes one, `issue-work` works it through to a squash merge, and `release-merge` integrates the PRs that cannot land one at a time.
+Four skills covering the life of an issue: `issue-draft` writes one, `issue-work` works it through to a squash merge, `issue-coordinate` hands several to worker sessions and keeps the approvals, and `release-merge` integrates the PRs that cannot land one at a time.
 
 ## Problem
 
@@ -13,6 +13,8 @@ and that only becomes visible when the PR turns out to have no diff.
 `issue-work` makes the move explicit with the built-in `EnterWorktree` tool, so the isolation is enforced by the harness — edits against the main checkout are blocked for the rest of the session.
 
 Writing the issue has its own recurring decisions: which of the repository's actual labels applies, English title and Japanese body, and leaving the *reasoning* behind each item so picking the work up later does not mean re-deciding it. `issue-draft` fixes those, and holds the body for review before anything is created.
+
+Working several issues in parallel raises the question of who may act on an approval. A worker session cannot tell an approval relayed by its coordinator from the coordinator's own judgment, and rightly refuses to open a PR on it. `issue-coordinate` does not relay approvals: everything that needs one happens in the session the user is talking to.
 
 Merging has a blind spot of its own. GitHub judges each PR against the default branch alone, so two PRs that break each other are both reported `MERGEABLE` — the collision only surfaces once one of them has landed. `release-merge` checks for it up front with `git merge-tree`, and integrates the pair on a release branch instead of discovering the conflict on main.
 
@@ -46,8 +48,9 @@ Given an issue number:
 8. Commits (freely, in as many commits as the work needs) in a fixed order — checks, stage and reread the diff, commit-message skill, message in the chat, commit — taking the message conventions from the repository and user instructions — an enabled commit-message skill first, then `CLAUDE.md` and the like — rather than defining its own. Such a skill is invoked once per issue as a skill, not just read as a file, because a copy in the repository can differ in version from the enabled plugin. Commits without waiting for approval, since the commits are squashed in the end
 9. Creates a thread-scoped `.codex/tmp/<id>/` in Codex, then **writes the PR title and body into the chat for review — it does not call `gh pr create`**. The title follows the same conventions as the commits, because it becomes the squash commit subject; the body is filled from `.github/pull_request_template.md`, or from the bundled default [skills/issue-work/templates/pull_request.md](skills/issue-work/templates/pull_request.md) when the repository has none
 10. Pushes and opens the PR once you approve
-11. Waits for CI via `scripts/watch_pr.py` under the Monitor tool, then asks for merge approval
-    with the squash commit message it intends to use
+11. Waits for CI via `scripts/watch_pr.py` under the Monitor tool, reports a retrospective —
+    leftover work and improvements to the workflow, acting only on what you pick — and asks for
+    merge approval with the squash commit message it intends to use
 12. Squash-merges with `--subject`/`--body-file` from the main checkout, verifies both trees are safe to clean, removes the worktree, and drops its `folders` entry. A worktree it did not create is left alone, along with its local branch: only the remote branch is deleted, and you are told what to clean up with the tool that made it
 
 Step 12 passes an explicit subject and body because GitHub otherwise defaults the squash commit
@@ -56,6 +59,22 @@ body to every branch commit message concatenated, which then has to be edited in
 The `*.code-workspace` edits sit on either side of the worktree phase on purpose: that file lives in
 the main checkout. With session-move tools the entry is added before `EnterWorktree` and removed after
 `ExitWorktree`; Codex instead targets the main checkout explicitly with `workdir` for cleanup.
+
+When a coordinator asks for a handoff, `issue-work` ends at step 9 instead: it writes the PR body to a file outside the repository, reports the branch, commit, title, checks, and concerns, and never pushes or merges, even if told the work is approved. See [skills/issue-work/reference/handoff.md](skills/issue-work/reference/handoff.md).
+
+### `issue-coordinate` — running several at once
+
+Given one or more issue numbers, the session becomes a coordinator and implements nothing itself:
+
+1. Reads every issue, so it can answer workers' questions from them and take the rest to you
+2. Creates a worktree and starts a supervised worker per issue, following the skill of whatever tool provides them (in Orca, `orca-cli` and `orchestration`). Each worker is told to invoke `issue-work` in handoff mode; the procedure is not copied into the request
+3. Checks each report against the actual branch, then **shows you the full PR title and body**. An approval covers one issue, one commit, and the text shown — if any of them changes, it asks again
+4. Pushes and opens the PR, after confirming that the branch is still at the approved commit
+5. Waits for CI. Fixes go back to the worker, and the new commit needs a new approval before it is pushed
+6. Shows the worker's retrospective along with the merge confirmation, then squash-merges with `--match-head-commit`
+7. Removes the worktree with the tool that made it, then the local and remote branches, without asking, but only when they are at the merged commit
+
+It stops and points you to `issue-work` when no tool can supervise workers. Permission prompts in a worker are yours to answer in its own screen; the coordinator never answers them.
 
 ### `release-merge` — integrating the ones that collide
 
@@ -103,7 +122,8 @@ where the hook does not run.
 ## Prerequisites
 
 - A way to read and write GitHub — either `gh` on `PATH` and authenticated (`gh auth status`), or a GitHub MCP server whose tools are visible to the session. The skills check in that order, once per run, and stop if neither is available — none of them authenticates for you. Every `gh` operation has its MCP counterpart in [skills/issue-work/reference/github-mcp.md](skills/issue-work/reference/github-mcp.md)
-- A git repository with a remote (`issue-work`, `release-merge`)
+- For `issue-coordinate`: `gh`, `git push` credentials, and a tool that can start supervised worker sessions in worktrees, such as Orca. The MCP path is not enough, because `push_files` creates new commits instead of sending the approved one, and `@@FILE:` cannot read a PR body kept outside the repository
+- A git repository with a remote (`issue-work`, `issue-coordinate`, `release-merge`)
 - Both worktree skills place their tree under `.claude/worktrees/`, which is Claude Code's own default location, so `EnterWorktree` normally needs no approval prompt (`issue-work`, `release-merge`)
 - Python 3 on `PATH` — any of `python3`, `python`, or `py`. Unix-like systems use
   `scripts/python.sh`; Windows uses `scripts/python.cmd`. The MCP hook and CI watcher go through
@@ -149,11 +169,13 @@ the session. Two more Cowork-specific notes:
 ```text
 /issue-flow:issue-draft add a skill for creating issues
 /issue-flow:issue-work 123
+/issue-flow:issue-coordinate 123 124
 /issue-flow:release-merge 11 12
 ```
 
 See [skills/issue-draft/SKILL.md](skills/issue-draft/SKILL.md),
-[skills/issue-work/SKILL.md](skills/issue-work/SKILL.md), and
+[skills/issue-work/SKILL.md](skills/issue-work/SKILL.md),
+[skills/issue-coordinate/SKILL.md](skills/issue-coordinate/SKILL.md), and
 [skills/release-merge/SKILL.md](skills/release-merge/SKILL.md) for the full procedures (Japanese).
 
 ## Notes
@@ -161,9 +183,9 @@ See [skills/issue-draft/SKILL.md](skills/issue-draft/SKILL.md),
 - Each `SKILL.md` is the happy path only. Failure modes, recovery steps, and the reasoning behind each prohibition live in the skill's `reference/` directory and are linked from the step they apply to
 - The step-by-step procedures are written with `gh` commands, which stay the shorter path where `gh` works; the shared mapping table ([skills/issue-work/reference/github-mcp.md](skills/issue-work/reference/github-mcp.md)) translates each operation to GitHub MCP tools. The approval gates (🛑) sit in the same places on both paths — MCP tools may execute without a harness-side confirmation, so the skill-side gate is what stands in for it
 - Templates are resolved project-first: the repository's own `.github/` template wins, and the bundled default under the skill's `templates/` is used only when there is none. The skill states which one it used when it presents the body
-- The three skills are deliberately separate invocations. `issue-draft` stops at the URL rather than starting the work, because filing an issue and picking it up are different decisions. `release-merge` starts from PR numbers, not an issue, so it carries its own worktree steps rather than calling `issue-work`
+- The skills are deliberately separate invocations. `issue-draft` stops at the URL rather than starting the work, because filing an issue and picking it up are different decisions. `release-merge` starts from PR numbers, not an issue, so it carries its own worktree steps rather than calling `issue-work`. `issue-coordinate` has its workers invoke `issue-work`, and refers to its steps for the push, PR, and merge instead of repeating them
 - Creating an issue is gated on an explicit go-ahead, since the only undo is closing it
-- Merging is gated on an explicit go-ahead every time. CI passing is not treated as approval, and neither is the review of the PR content (step 9 in `issue-work`, step 9 in `release-merge`)
+- Merging is gated on an explicit go-ahead every time. CI passing is not treated as approval, and neither is the review of the PR content (step 9 in `issue-work`, step 5 in `issue-coordinate`, step 9 in `release-merge`)
 - `release-merge` gates once more, before anything is created: the PR list, merge order, branch name, and version go to review at step 2, because a release branch named wrong is only cheap to fix before it is pushed
 - The worktree is removed only as part of a completed merge (step 12). If the run stops earlier, it is kept so the work can be resumed by entering the same path again. A worktree that already existed when `issue-work` started is never removed by it; [skills/issue-work/reference/existing-worktree.md](skills/issue-work/reference/existing-worktree.md) covers the local branch that can be left behind
 - The worktree is created manually under `.claude/worktrees/`, so cleanup remains an explicit `git worktree remove`; Claude Code's sweeper leaves manually created worktrees alone. Both skills use that one placement: a sibling path outside the repository falls outside Codex's writable root, so even a temporary directory next to the tree then needs an extra approval

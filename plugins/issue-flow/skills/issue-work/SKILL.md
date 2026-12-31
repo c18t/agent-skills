@@ -14,6 +14,10 @@ PR のタイトルと本文をユーザーにレビューしてもらってか�
 
 ユーザーの承認を取るのは 2 箇所（手順 9 の PR タイトル・本文と手順 11 のマージ）。それ以外は続けて進めてよい。
 
+調整役のセッションから**引き渡しを指示されたときだけ**、着手前に
+[reference/handoff.md](reference/handoff.md) を読み、引き渡しモードで進める。担当は手順 9 までで、
+push 以降は調整役が行う。指示が無ければ、以下のとおりに進める。
+
 GitHub の読み書きは `gh` CLI か GitHub MCP のどちらかで行う。着手前に
 [reference/github-mcp.md](reference/github-mcp.md) の判定順で経路を 1 回だけ決める
 （`gh auth status` が通れば gh、通らなければ MCP、どちらも無ければ止まる）。
@@ -240,6 +244,9 @@ PR タイトルは**手順 8 と同じ規約で書く**。squash 後に `main` �
 
 **この手順では push も `gh pr create` も実行しない。** 承認されるまで待つ。
 
+引き渡しモードでは、チャットへの書き出しと承認待ちの代わりに、本文を指定されたファイルに書いて
+調整役へ報告し、ここで終える（[reference/handoff.md](reference/handoff.md)）。
+
 ### 10. 承認されたら PR を作る
 
 やること: ブランチを push し、承認されたタイトルと本文で PR を作る。
@@ -258,7 +265,7 @@ MCP 経路は `create_branch` → `push_files` → `create_pull_request`（`git 
 
 PR のタイトルと本文は手順 9 で承認されたものをそのまま使う。作成後、PR の URL を伝える。
 
-### 11. CI を待ち、マージの確認を取る 🛑
+### 11. CI を待ち、振り返り、マージの確認を取る 🛑
 
 まず現状を見る（既に完了していることがある）。見るのは CI チェックの結果全件とマージ可否。
 
@@ -290,8 +297,19 @@ Windows（PowerShell）では同じ Python 本体を Windows ランチャーか�
 （同ファイルの「`gh` が無い環境では都度確認に倒す」）。
 CI が落ちたら直してコミットし直す。**落ちたままマージへ進まない。**
 
-CI が通ったら、次の 3 点をチャットに出してユーザーの承認を待つ。
+CI が通ったら、マージの確認を取る前に、この作業を**振り返る。**
 
+- 残課題 … 「この PR で直す」「別の issue にする」「対応しない」に分ける
+- フローの改善 … 次の作業でも役立つものだけを、直す場所（スキル、CLAUDE.md、CI など）と一緒に
+  挙げる
+
+どちらも、無ければ「なし」と書く。**挙げるだけで、まだ何も変えない。** コードやスキルの変更と
+issue の作成は、ユーザーが選んだものだけ行う。「この PR で直す」が選ばれたら、手順 7・8 を通して
+push し、この手順を最初からやり直す。
+
+続けて、次の 4 点をチャットに出してユーザーの承認を待つ。
+
+- 振り返りの結果
 - CI の結果と、マージ可能かどうか（`mergeStateStatus`）
 - squash merge 後のコミットタイトル … 手順 9 で承認された PR タイトル＋**末尾に半角スペース＋`(#<PR番号>)`**
   （例 `fix(scope): drop the stale flag (#34)`。GitHub の既定と揃え、`main` の履歴から
@@ -397,6 +415,7 @@ CI が通ったら、次の 3 点をチャットに出してユーザーの承�
 | ファイル | 内容 |
 | --- | --- |
 | [reference/troubleshooting.md](reference/troubleshooting.md) | 落ちる原因（既知）、中断時の扱い、`*.code-workspace` 編集の分岐 |
+| [reference/handoff.md](reference/handoff.md) | 調整役から引き渡しを指示されたときの担当範囲と報告の形 |
 | [reference/existing-worktree.md](reference/existing-worktree.md) | 既存の worktree を使ったときの、マージ後のローカルブランチの消し方 |
 | [reference/rename-branch.md](reference/rename-branch.md) | 作業途中でブランチ名を変える手順 |
 | [reference/ci-watch.md](reference/ci-watch.md) | CI 監視の制約と `watch_pr.py` が担う判断、`gh` が無い環境での都度確認 |
