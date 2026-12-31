@@ -89,5 +89,35 @@ class TestCommitMessageDelegation(unittest.TestCase):
         )
 
 
+class TestApprovalPoints(unittest.TestCase):
+    """手順 8 は承認を待たず、手順 9 で PR タイトルと本文の承認を取る。"""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.skill = SKILL.read_text(encoding="utf-8")
+        cls.commit_step = cls.skill.split("### 8. ", 1)[1].split("### 9. ", 1)[0]
+        cls.pr_step = cls.skill.split("### 9. ", 1)[1].split("### 10. ", 1)[0]
+        cls.create_step = cls.skill.split("### 10. ", 1)[1].split("### 11. ", 1)[0]
+
+    def test_commit_step_does_not_wait_for_approval(self):
+        self.assertIn("この手順では承認を待たない", self.commit_step)
+        self.assertIn("手順 9 で PR 本文と一緒に見せる", self.commit_step)
+        self.assertIn("コミット分割の候補", self.commit_step)
+
+    def test_pr_title_is_reviewed_with_the_body(self):
+        self.assertIn("PR タイトルと一緒にチャットへ全文書き出す", self.pr_step)
+        self.assertIn("手順 8 と同じ規約で書く", self.pr_step)
+        self.assertIn("承認されるまで待つ", self.pr_step)
+
+    def test_pr_is_created_with_the_approved_title(self):
+        self.assertIn('--title "<承認されたタイトル>"', self.create_step)
+
+    def test_number_of_approval_points_is_unchanged(self):
+        self.assertIn("承認を取るのは 2 箇所", self.skill)
+        gates = [line for line in self.skill.splitlines()
+                 if line.startswith("### ") and "🛑" in line]
+        self.assertEqual(len(gates), 2)
+
+
 if __name__ == "__main__":
     unittest.main()
