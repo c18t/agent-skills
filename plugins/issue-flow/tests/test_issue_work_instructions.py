@@ -100,6 +100,41 @@ class TestCommitMessageDelegation(unittest.TestCase):
         )
 
 
+class TestChecksBeforeCommit(unittest.TestCase):
+    """CI の検査を push 前に手元で回し、検査を終えてからコミットへ進む。"""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.skill = SKILL.read_text(encoding="utf-8")
+        cls.check_step = cls.skill.split("### 7. ", 1)[1].split("### 8. ", 1)[0]
+        cls.commit_step = cls.skill.split("### 8. ", 1)[1].split("### 9. ", 1)[0]
+        cls.pr_step = cls.skill.split("### 9. ", 1)[1].split("### 10. ", 1)[0]
+
+    def test_check_step_reads_ci_definitions(self):
+        self.assertIn("テスト", self.check_step.splitlines()[0])
+        self.assertIn("| `.github/workflows/` |", self.check_step)
+
+    def test_ci_commands_with_side_effects_are_excluded(self):
+        for marker in ("リンター・型チェック・テスト・検証だけ", "デプロイや公開",
+                       "シークレットが要るもの", "外部に書き込むものは実行しない"):
+            with self.subTest(marker=marker):
+                self.assertIn(marker, self.check_step)
+
+    def test_checks_not_run_locally_reach_the_pr_body(self):
+        self.assertIn("手元で動かせなかった検査", self.check_step)
+        self.assertIn("手元で動かせなかった検査", self.pr_step)
+
+    def test_commit_step_fixes_the_order(self):
+        order = [self.commit_step.index(marker) for marker in (
+            "1. 手順 7 の検査を通す", "2. コミットする変更をステージし",
+            "3. コミットメッセージを扱うスキルを起動する",
+            "4. 読み直した差分からメッセージ案を書き、チャットに出す",
+            "5. コミットする")]
+        self.assertEqual(order, sorted(order))
+        self.assertIn("git diff --staged", self.commit_step)
+        self.assertIn("前の段が終わる前に次を始めない", self.commit_step)
+
+
 class TestApprovalPoints(unittest.TestCase):
     """手順 8 は承認を待たず、手順 9 で PR タイトルと本文の承認を取る。"""
 
