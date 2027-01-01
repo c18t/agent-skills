@@ -76,7 +76,9 @@ class TestCommitMessageDelegation(unittest.TestCase):
 
     def test_commit_step_invokes_the_active_skill_using_the_tool(self):
         self.assertIn("使えるスキルの一覧を見る", self.commit_step)
-        self.assertIn("有効なプラグインのスキルをそのツールの方法で起動し、手順に従って",
+        self.assertIn("一覧にあるスキルをそのツールの方法で起動し、手順に従って",
+                      self.commit_step)
+        self.assertIn("一覧に無いリポジトリ内の同名ファイルは、有効な版と違うことがあるため使わない",
                       self.commit_step)
         self.assertNotIn("読むだけで済ませない", self.commit_step)
         self.assertIn("1 つの issue の作業につき 1 回", self.commit_step)

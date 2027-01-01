@@ -47,7 +47,8 @@ class TestIssueCoordinate(unittest.TestCase):
         request = step(self.skill, 2)
         self.assertNotIn("読むだけで済ませない", request)
         self.assert_markers(request, (
-            "有効なプラグインの `issue-work` をそのツールの方法で起動し、手順に従う", "引き渡しモード", "リポジトリと worktree の外",
+            "有効なプラグインの `issue-work` をそのツールの方法で起動し、手順に従う",
+            "引き渡しモード", "リポジトリと worktree の外",
             "手順は書き写さない", "最初のコミットの前に"))
 
     def test_questions_and_permissions(self):
