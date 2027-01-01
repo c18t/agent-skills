@@ -10,7 +10,7 @@ SKILL = SKILLS / "issue-coordinate" / "SKILL.md"
 
 def step(text, number):
     body = text.split(f"### {number}. ", 1)[1]
-    return re.split(r"^##+ ", body, maxsplit=1, flags=re.MULTILINE)[0]
+    return re.split(r"^#{2,3} ", body, maxsplit=1, flags=re.MULTILINE)[0]
 
 
 class TestIssueCoordinate(unittest.TestCase):
@@ -67,21 +67,47 @@ class TestIssueCoordinate(unittest.TestCase):
             'git rev-parse "refs/heads/<ブランチ名>"', "違えば push せず",
             "--head <ブランチ名>"))
 
-    def test_fixes_need_a_new_approval_before_push(self):
-        fixes = step(self.skill, 7)
-        order = [fixes.index(marker) for marker in (
-            "push の前に承認を取り直す", "**push の直前に**",
-            "HEAD が承認されたコミットと", "違えば push せず", "`gh pr edit` で反映する")]
+    def test_every_fix_follows_the_same_flow(self):
+        rules, flow = step(self.skill, 7).split("#### 修正の流れ", 1)
+        self.assert_markers(rules, (
+            "CI の失敗", "レビューの指摘", "起きた衝突", "「この PR で直す」",
+            "どれでも、下の「修正の流れ」で進める"))
+        order = [flow.index(marker) for marker in (
+            "作業役に渡し", "手順 4 で確かめる", "**承認を取り直す。**",
+            "「前回から変わった点」を最初に見せる", "**push の直前に**",
+            "HEAD が承認された\n   コミットと", "違えば push せず", "push する。",
+            "`gh pr edit` で反映し")]
         self.assertEqual(order, sorted(order))
+
+    def test_conflicts_are_resolved_by_merging(self):
+        flow = step(self.skill, 7).split("#### 修正の流れ", 1)[1]
+        self.assert_markers(flow, (
+            "衝突は rebase ではなく", "`origin/<デフォルトブランチ>` を merge して直す",
+            "force push が要らず", "承認済みのコミットが残る"))
+
+    def test_pr_body_format_is_checked_before_asking_for_approval(self):
+        self.assert_markers(step(self.skill, 4), (
+            "決まった書式どおりか", "リポジトリのテンプレート", "署名行",
+            "承認を\n求める前に作業役に戻す"))
+
+    def test_worktree_is_inspected_without_moving_into_it(self):
+        self.assert_markers(step(self.skill, 4), (
+            "worktree に `cd` しない", "git -C <worktree のパス> status --short"))
+        self.assertIn("git -C <worktree のパス> status --short", step(self.skill, 8))
 
     def test_merge_has_its_own_approval_and_pins_the_commit(self):
         self.assertIn("PR の承認をマージの承認と\n見なさない", step(self.skill, 7))
-        self.assertIn("--match-head-commit <承認されたコミット>", step(self.skill, 8))
+        merge = step(self.skill, 8)
+        # フラグの渡し方は issue-work の 12-b にあるので、ここでは繰り返さない
+        self.assertNotIn("--match-head-commit <承認されたコミット>", merge)
+        self.assert_markers(merge, (
+            "`issue-work` の 12-b", "`--match-head-commit` を外して再実行せず",
+            "**このスキルの手順 4 に戻る。**"))
 
     def test_cleanup_checks_commits_before_removing_the_worktree(self):
         cleanup = step(self.skill, 8)
         order = [cleanup.index(marker) for marker in (
-            "`headRefOid` と同じことを確かめる", "`git status --short` を見る",
+            "`headRefOid` と同じことを確かめる", "status --short` を見る",
             "作ったツールで", "確認を挟まずに消す", "一時ファイルを消す")]
         self.assertEqual(order, sorted(order))
         self.assertIn("何も消さずに止まって伝える", cleanup)
