@@ -134,7 +134,7 @@ def codex_session_directory() -> str:
         value = os.environ.get(name, "")
         if SAFE_SESSION_COMPONENT_RE.fullmatch(value):
             return value
-    return secrets.token_urlsafe(18)
+    return "tmp-" + secrets.token_urlsafe(18)
 
 
 def default_mirror_path(page_id: str) -> Path:

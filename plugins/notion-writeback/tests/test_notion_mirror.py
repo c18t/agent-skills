@@ -38,6 +38,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 PLUGIN_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SCRIPT = os.path.join(PLUGIN_ROOT, "scripts", "notion_mirror.py")
@@ -378,6 +379,15 @@ class TestCodexMirrorPath(unittest.TestCase):
         directory = notion_mirror.default_mirror_path(self.PAGE).parent.name
         self.assertRegex(directory, r"^[A-Za-z0-9][A-Za-z0-9_-]*$")
         self.assertNotIn("unsafe", directory)
+
+    def test_fallback_starts_with_alphanumeric_even_when_token_does_not(self):
+        os.environ["CODEX_THREAD_ID"] = "../../unsafe"
+        for token in ("_token", "-token"):
+            with self.subTest(token=token), patch.object(
+                    notion_mirror.secrets, "token_urlsafe", return_value=token):
+                directory = notion_mirror.codex_session_directory()
+                self.assertRegex(directory, r"^[A-Za-z0-9][A-Za-z0-9_-]*$")
+                self.assertTrue(directory.endswith(token))
 
     def test_codex_fallback_without_identifiers_is_safe_random_directory(self):
         os.environ["CODEX_HOME"] = "/tmp/codex"
