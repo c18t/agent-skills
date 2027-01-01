@@ -74,10 +74,13 @@ class TestCommitMessageDelegation(unittest.TestCase):
         self.assertIn("リポジトリとユーザーの指示に従う", self.commit_step)
         self.assertIn("スキルを優先する", self.commit_step)
 
-    def test_commit_step_invokes_the_skill_instead_of_reading_it(self):
+    def test_commit_step_invokes_the_active_skill_using_the_tool(self):
         self.assertIn("使えるスキルの一覧を見る", self.commit_step)
-        self.assertIn("スキルとして起動してから", self.commit_step)
-        self.assertIn("ファイルとして読むだけで済ませない", self.commit_step)
+        self.assertIn("一覧にあるスキルをそのツールの方法で起動し、手順に従って",
+                      self.commit_step)
+        self.assertIn("一覧に無いリポジトリ内の同名ファイルは、有効な版と違うことがあるため使わない",
+                      self.commit_step)
+        self.assertNotIn("読むだけで済ませない", self.commit_step)
         self.assertIn("1 つの issue の作業につき 1 回", self.commit_step)
 
     def test_skill_does_not_name_a_specific_commit_skill(self):
