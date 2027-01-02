@@ -8,6 +8,7 @@ subprocess で本体をそのまま実行する。サーバーもモックも使
   テストごとに session_id を UUID にして衝突を避ける。
 - fetched_this_session() が実環境のトランスクリプト（$HOME/.claude 配下）を
   読みに行かないよう、HOME / USERPROFILE を一時ディレクトリへ向ける。
+  Codex の会話記録も読まないよう、親の CODEX_HOME / CODEX_THREAD_ID / CODEX_SESSION_ID を除く。
   トランスクリプトが見つからないときはフェイルオープン（素通し）になる。
 """
 import json
@@ -17,6 +18,7 @@ import sys
 import tempfile
 import unittest
 import uuid
+from unittest.mock import patch
 
 SCRIPT = os.path.join(
     os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
@@ -49,6 +51,8 @@ class GuardTestCase(unittest.TestCase):
         env["HOME"] = self.fake_home
         env["USERPROFILE"] = self.fake_home
         env.pop("CLAUDE_PROJECT_DIR", None)
+        for key in ("CODEX_HOME", "CODEX_THREAD_ID", "CODEX_SESSION_ID"):
+            env.pop(key, None)
         if env_extra:
             env.update(env_extra)
         proc = subprocess.run(
@@ -71,6 +75,30 @@ class GuardTestCase(unittest.TestCase):
         self.assertEqual(hso.get("permissionDecision"), "deny", result)
         if fragment:
             self.assertIn(fragment, hso.get("permissionDecisionReason", ""))
+
+
+class TestCodexEnvironment(GuardTestCase):
+    def test_only_explicit_codex_environment_selects_transcript(self):
+        session = str(uuid.uuid4())
+        self.write_file(f"codex/sessions/rollout-{session}.jsonl", "{}\n")
+        codex = {
+            "CODEX_HOME": os.path.join(self.root, "codex"),
+            "CODEX_THREAD_ID": session,
+            "CODEX_SESSION_ID": session,
+        }
+        ti = {
+            "command": "update_content",
+            "page_id": PAGE_ID,
+            "content_updates": [{"old_str": "a", "new_str": "b"}],
+        }
+        with patch.dict(os.environ, codex):
+            proc, result = self.run_guard(ti)
+            self.assertEqual(proc.returncode, 0)
+            self.assertIsNone(result)
+
+        # 同じ会話記録を明示すると、未取得のページへの更新は拒否される。
+        _, result = self.run_guard(ti, env_extra=codex)
+        self.assert_deny(result, "fetch")
 
 
 class TestSentinelInjection(GuardTestCase):
