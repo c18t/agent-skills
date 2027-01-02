@@ -14,6 +14,20 @@ def step(text, number):
 
 
 class TestIssueCoordinate(unittest.TestCase):
+    def test_repository_scope_and_worker_instructions(self):
+        self.assertIn("単一または複数のリポジトリ", self.skill.splitlines()[2])
+        self.assert_markers(self.skill.split("### 1.")[0], (
+            "gh repo view <owner>/<repo> --json defaultBranchRef",
+            "owner/repo#12", "番号だけ", "リポジトリ外", "リポジトリ名と番号",
+            "手順 1〜8", "手順 10〜12", "-R <owner>/<repo>", "GH_REPO",
+            "git -C", "デフォルトブランチもリポジトリごと"))
+        self.assert_markers(step(self.skill, 2), (
+            "チェックアウト", "未コミット", "stash", "ツール", "優先",
+            "セッション専用", "検査のログ", "コンテナ", "OS パッケージ",
+            "追加したものを報告", "最初の依頼", "親の設定を除外"))
+        self.assert_markers(step(self.skill, 3), (
+            "確認中なので待つ", "最終回答", "元の質問への返信"))
+
     @classmethod
     def setUpClass(cls):
         cls.skill = SKILL.read_text(encoding="utf-8")
