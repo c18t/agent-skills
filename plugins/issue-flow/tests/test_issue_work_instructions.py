@@ -13,6 +13,24 @@ TROUBLESHOOTING = PLUGIN_ROOT / "skills" / "issue-work" / "reference" / "trouble
 
 
 class TestCodexWorktreeBoundaryInstructions(unittest.TestCase):
+    def test_ci_mise_and_handoff(self):
+        for number, markers in {
+            1: ("デフォルトブランチの CI", "open の issue", "今回直すか"),
+            7: ("troubleshooting.md#mise", "同時に実行", "数や回数は減らさず"),
+            9: ("ワークフローが有効", "変更パス", "この PR の CI で確かめる"),
+            11: ("確かめ方を扱うスキル", "デフォルトブランチの失敗",
+                 "比較結果", "確かめられなかった範囲", "マージしてよいか"),
+        }.items():
+            section = self.skill.split(f"### {number}. ")[1].split("### ")[0]
+            for marker in markers:
+                self.assertIn(marker, section)
+        for marker in ("mise config ls", "MISE_CEILING_PATHS", "MISE_IGNORED_CONFIG_PATHS",
+                       "親ディレクトリ", "グローバル設定", "設定ファイルには書かない"):
+            self.assertIn(marker, self.troubleshooting)
+        handoff = HANDOFF.read_text(encoding="utf-8")
+        for marker in ("編集の前に調整役に聞く", "セッション専用", "検査のログ"):
+            self.assertIn(marker, handoff)
+
     @classmethod
     def setUpClass(cls):
         cls.skill = SKILL.read_text(encoding="utf-8")
