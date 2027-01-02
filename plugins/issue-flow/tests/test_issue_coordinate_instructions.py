@@ -15,7 +15,9 @@ def step(text, number):
 
 class TestIssueCoordinate(unittest.TestCase):
     def test_repository_scope_and_worker_instructions(self):
+        self.assertIn("単一または複数のリポジトリ", self.skill.splitlines()[2])
         self.assert_markers(self.skill.split("### 1.")[0], (
+            "gh repo view <owner>/<repo> --json defaultBranchRef",
             "owner/repo#12", "番号だけ", "リポジトリ外", "リポジトリ名と番号",
             "手順 1〜8", "手順 10〜12", "-R <owner>/<repo>", "GH_REPO",
             "git -C", "デフォルトブランチもリポジトリごと"))

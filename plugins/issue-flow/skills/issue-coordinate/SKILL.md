@@ -1,6 +1,6 @@
 ---
 name: issue-coordinate
-description: "複数リポジトリにまたがる GitHub issue 番号を 1 つ以上受け取り、issue ごとに worktree と作業役のセッションを用意して issue-work を任せ、自分は調整役としてユーザーの承認・push・PR 作成・マージ・片付けを受け持つ。複数の issue を並行して進める・issue を作業役に任せる・調整役になる・issue を割り振る、と言われたときに使う。1 件をこのセッションで解決するときは issue-work を使う。"
+description: "単一または複数のリポジトリの GitHub issue 番号を 1 つ以上受け取り、issue ごとに worktree と作業役のセッションを用意して issue-work を任せ、自分は調整役としてユーザーの承認・push・PR 作成・マージ・片付けを受け持つ。複数の issue を並行して進める・issue を作業役に任せる・調整役になる・issue を割り振る、と言われたときに使う。1 件をこのセッションで解決するときは issue-work を使う。"
 ---
 
 # 複数の issue を作業役に任せ、承認とマージを受け持つ
@@ -48,10 +48,11 @@ GitHub の操作には `gh` と、`git push` の認証が要る。GitHub MCP で
 ## 手順
 
 手順 1〜8 と参照先の `issue-work` 手順 10〜12 では、別のリポジトリを扱うとき、
-以下の例を含めリポジトリを操作する `gh` に `-R <owner>/<repo>` を付ける。
+`-R` に対応する `gh` コマンドに `-R <owner>/<repo>` を付ける。
 CI 監視スクリプトには実行時だけ `GH_REPO=<owner>/<repo>` を渡す。
 Git は `git -C <そのリポジトリのチェックアウト>` で実行し、worktree の検査にはその絶対パスを使う。
-デフォルトブランチもリポジトリごとに調べる。
+デフォルトブランチもリポジトリごとに調べる。`gh repo view` は `-R` に対応しないため、
+`gh repo view <owner>/<repo> --json defaultBranchRef` と位置引数で指定する。
 
 ### 1. issue を読む
 

@@ -18,10 +18,14 @@ class TestCodexWorktreeBoundaryInstructions(unittest.TestCase):
             1: ("デフォルトブランチの CI", "open の issue", "今回直すか"),
             7: ("troubleshooting.md#mise", "同時に実行", "数や回数は減らさず"),
             9: ("ワークフローが有効", "変更パス", "この PR の CI で確かめる"),
-            11: ("確かめ方を扱うスキル", "デフォルトブランチの失敗",
+            11: ("直さないと決めた CI の失敗が残るときは",
+                 "比較とユーザーの承認の両方が揃うまでマージへ進まない",
+                 "確かめ方を扱うスキル", "デフォルトブランチの失敗",
                  "比較結果", "確かめられなかった範囲", "マージしてよいか"),
         }.items():
             section = self.skill.split(f"### {number}. ")[1].split("### ")[0]
+            if number == 11:
+                self.assertNotIn("手順 1 で直さない", section)
             for marker in markers:
                 self.assertIn(marker, section)
         for marker in ("mise config ls", "MISE_CEILING_PATHS", "MISE_IGNORED_CONFIG_PATHS",
