@@ -23,3 +23,9 @@ checkout and all linked worktrees one canonical clone without tracking a user-sp
 
 Unlike `commit-message`, which explains the current change, this skill covers decisions that remain relevant beyond
 that change.
+
+### `verification`
+
+Use this skill before changing code or configuration, diagnosing a failure, or reporting a fix, even without an issue.
+It helps you choose a check that exposes the original problem and confirm what actually ran in CI. For a wording
+change, check the affected text and links and skip unrelated environments.
